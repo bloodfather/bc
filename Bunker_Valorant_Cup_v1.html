@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bunker Valorant Cup</title>
+<style>
+body{margin:0;font-family:Segoe UI,Arial;background:#0b1220;color:#fff}
+header{padding:25px;background:linear-gradient(135deg,#111827,#1e293b);border-bottom:3px solid #ff4655}
+h1{margin:0;color:#ff4655}
+.container{max-width:1400px;margin:auto;padding:20px}
+.card{background:#182235;border-radius:18px;padding:18px;margin-bottom:20px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px;border-bottom:1px solid #334155;text-align:center}
+th{color:#ff4655}
+.match{display:grid;grid-template-columns:80px 1fr 120px 140px;gap:10px;align-items:center;padding:10px;border-bottom:1px solid #334155}
+input,select{background:#0f172a;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px}
+.playoff{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.small{color:#94a3b8;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>BUNKER VALORANT CUP</h1>
+<div>06.06.2026 - 07.06.2026 • Group Stage + Playoffs</div>
+</header>
+<div class="container">
+<div class="grid">
+<div class="card"><h2>Группа A</h2><table id="tableA"></table></div>
+<div class="card"><h2>Группа B</h2><table id="tableB"></table></div>
+</div>
+
+<div class="card">
+<h2>Расписание матчей</h2>
+<div id="matches"></div>
+</div>
+
+<div class="card">
+<h2>Плей-офф</h2>
+<div id="playoffs">Завершите групповой этап для определения участников.</div>
+</div>
+</div>
+
+<script>
+const maps=["Breeze","Haven","Split","Pearl","Fracture","Ascent","Lotus"];
+
+const groupA=["G2","NaVi","Team Spirit","Falcons"];
+const groupB=["Astralis","Vitality","NiP","MOUZ"];
+
+const schedule=[
+["A","14:00","G2","Falcons"],
+["A","15:15","NaVi","Team Spirit"],
+["A","16:30","Falcons","Team Spirit"],
+["A","17:45","G2","NaVi"],
+["A","19:00","Falcons","NaVi"],
+["A","20:15","Team Spirit","G2"],
+["B","14:00","Astralis","MOUZ"],
+["B","15:15","Vitality","NiP"],
+["B","16:30","MOUZ","NiP"],
+["B","17:45","Astralis","Vitality"],
+["B","19:00","MOUZ","Vitality"],
+["B","20:15","NiP","Astralis"]
+];
+
+function renderMatches(){
+ let h="";
+ schedule.forEach((m,i)=>{
+ h+=`<div class="match">
+ <div>${m[1]}</div>
+ <div><b>${m[2]}</b> vs <b>${m[3]}</b><div class="small">Группа ${m[0]}</div></div>
+ <select id="map${i}">${maps.map(x=>`<option>${x}</option>`).join("")}</select>
+ <div><input type="number" id="a${i}" style="width:50px" oninput="update()"> :
+ <input type="number" id="b${i}" style="width:50px" oninput="update()"></div>
+ </div>`;
+ });
+ document.getElementById("matches").innerHTML=h;
+}
+function stats(teams){
+ let s={}; teams.forEach(t=>s[t]={t,p:0,w:0,l:0,wr:0,lr:0,pts:0}); return s;
+}
+function build(group,teams){
+ let s=stats(teams);
+ schedule.forEach((m,i)=>{
+ if(m[0]!=group) return;
+ let x=parseInt(document.getElementById("a"+i)?.value);
+ let y=parseInt(document.getElementById("b"+i)?.value);
+ if(isNaN(x)||isNaN(y)) return;
+ let h=m[2], a=m[3];
+ s[h].p++; s[a].p++;
+ s[h].wr+=x; s[h].lr+=y;
+ s[a].wr+=y; s[a].lr+=x;
+ if(x>y){s[h].w++;s[a].l++;s[h].pts+=3;}
+ else if(y>x){s[a].w++;s[h].l++;s[a].pts+=3;}
+ });
+ let r=Object.values(s).sort((a,b)=>(b.pts-a.pts)||((b.wr-b.lr)-(a.wr-a.lr))||(b.wr-a.wr));
+ return r;
+}
+function drawTable(id,data){
+ document.getElementById(id).innerHTML=`
+ <tr><th>#</th><th>Команда</th><th>И</th><th>В</th><th>П</th><th>Выигр.</th><th>Проигр.</th><th>Разница</th><th>Очки</th></tr>
+ `+data.map((t,i)=>`<tr><td>${i+1}</td><td contenteditable="true">${t.t}</td><td>${t.p}</td><td>${t.w}</td><td>${t.l}</td><td>${t.wr}</td><td>${t.lr}</td><td>${t.wr-t.lr}</td><td>${t.pts}</td></tr>`).join("");
+}
+function update(){
+ const A=build("A",groupA), B=build("B",groupB);
+ drawTable("tableA",A); drawTable("tableB",B);
+ document.getElementById("playoffs").innerHTML=`
+ <div class="playoff">
+ <div class="card"><h3>Полуфинал 1 (BO3)</h3>${A[0].t} vs ${B[1].t}</div>
+ <div class="card"><h3>Полуфинал 2 (BO3)</h3>${B[0].t} vs ${A[1].t}</div>
+ </div>
+ <div class="card"><h3>Финал (BO3)</h3>Победитель ПФ1 vs Победитель ПФ2</div>
+ <div class="card"><h3>Матч за 3 место (BO3)</h3>Проигравший ПФ1 vs Проигравший ПФ2</div>`;
+}
+renderMatches(); update();
+</script>
+</body>
+</html>
